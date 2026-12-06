@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stack-Up Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a lab bench handout for ME1670, plain and exact.
+   IDEA: an inspection bench: parts on a gauge plate, a dial for each dimension.
+   PICTURE: the part itself, drawn large, with tolerances exaggerated so movement shows.
+   COLOUR and TYPE: course navy, yoke blue, block gray, teal datums, red interference, green clearance. Roboto.
+   LAYOUT: part list on the left, the part and its controls on the right; stacks on a phone. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f8fb,#0e1622);--card:light-dark(#fff,#162232);--ink:light-dark(#1a1a1a,#e8edf3);--mute:light-dark(#5b6470,#9aa7b6);--line:light-dark(#d5dde6,#2a3a4e);--navy:light-dark(#003057,#8fb8e8);--blue:#1f5fbf;--gray:#6b7079;--teal:#0b7285;--red:#b3261e;--grn:#03893d;--org:#d9480f;--yf:light-dark(#dbe6f6,#24405f);--bf:light-dark(#d9dadc,#3a4049)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Roboto,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0 0 .4em;text-wrap:balance}
+button,select,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--navy);color:#fff;padding:18px max(4vw,16px)}
+:root[data-theme=dark] .top,:root:not([data-theme=light]) .top{background:light-dark(#003057,#0a2540)}
+.top h1{font-size:clamp(24px,3vw,34px);margin:0}
+.top p{margin:4px 0 0;opacity:.85;max-width:70ch}
+.wrap{display:grid;grid-template-columns:270px minmax(0,1fr);gap:20px;padding:20px max(3vw,12px);max-width:1400px;margin:0 auto}
+nav{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;align-self:start;position:sticky;top:12px}
+nav h3{font-size:13px;color:var(--mute);margin:14px 6px 6px;font-weight:500}
+nav h3:first-child{margin-top:4px}
+nav button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:9px 8px;min-height:44px;cursor:pointer}
+nav button:hover{background:light-dark(#eef3f9,#1d2c40)}
+nav button[aria-current=true]{background:light-dark(#e1ebf7,#22385a);font-weight:500}
+nav .dot{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;color:#fff}
+nav .done .dot{background:var(--grn);border-color:var(--grn)}
+main{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:clamp(14px,2.4vw,28px)}
+.lvl{font-size:13px;color:var(--mute);margin-bottom:4px}
+main h2{font-size:clamp(22px,2.6vw,30px);color:var(--navy)}
+.brief{max-width:75ch}
+.tabs{display:flex;gap:6px;margin:16px 0 12px;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;min-height:44px;cursor:pointer;font-weight:500;color:var(--mute)}
+.tabs button[aria-selected=true]{color:var(--navy);border-color:var(--navy)}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}nav{position:static}}
+</style>
+<header class="top">
+  <h1>Stack-Up Lab</h1>
+  <p>Companion to A1 Follow-Up: Yoke and V-Block Stack-Up. Explore each part with the sliders, then check yourself. Every tolerance is drawn exaggerated so you can see it move.</p>
+</header>
+<div class="wrap">
+  <nav id="nav" aria-label="Parts"></nav>
+  <main id="main"></main>
+</div>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:1000px){.stage{grid-template-columns:minmax(0,1fr)}}
+.fig{background:light-dark(#fbfcfe,#101b29);border:1px solid var(--line);border-radius:10px;padding:8px}
+.fig svg{width:100%;height:auto;display:block}
+.fig text{font-family:Roboto,Arial,sans-serif}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:8px 4px 0}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:4px}
+.ctl{display:grid;gap:10px}
+.row{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.row .hd{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.row .hd b{font-weight:500}
+.row .v{font-variant-numeric:tabular-nums;font-weight:700;color:var(--org);white-space:nowrap}
+.row small{color:var(--mute);font-size:13px;display:block}
+input[type=range]{width:100%;accent-color:var(--org);min-height:32px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px;min-height:44px;cursor:pointer}
+.btn.pri{background:var(--navy);color:light-dark(#fff,#0e1622);border-color:var(--navy);font-weight:500}
+.btn:focus-visible,select:focus-visible,input:focus-visible,nav button:focus-visible,.tabs button:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.res>div{border-radius:8px;padding:8px 10px;border:1px solid var(--line)}
+.res .k{font-size:13px;color:var(--mute)}
+.res .n{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.ex{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute)}
+.ex select{border:1px solid var(--line);border-radius:6px;padding:6px;background:var(--card);min-height:36px}
+.note{background:light-dark(#e8f0fb,#17263a);border-left:5px solid var(--blue);padding:8px 12px;border-radius:4px;margin:12px 0;font-size:15px}
+.sym{display:inline-block;width:1.3em;height:1.3em;line-height:1.2em;border:1.5px solid currentColor;border-radius:50%;text-align:center;font-size:.85em;font-weight:700}
+.dsym{display:inline-block;min-width:1.35em;height:1.35em;line-height:1.25em;border:1.5px solid currentColor;text-align:center;font-weight:700;padding:0 2px}
+.fcf{display:inline-flex;border:1.5px solid currentColor;font-weight:500;vertical-align:middle}
+.fcf>span{padding:1px 7px;border-left:1.5px solid currentColor}
+.fcf>span:first-child{border-left:0}
+</style>
+
+<style>
+.ck{display:grid;gap:16px}
+.ck h3{font-size:18px;color:var(--navy);margin:0}
+.ck table{border-collapse:collapse;width:100%;font-size:15px}
+.ck th,.ck td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:middle}
+.ck th{font-size:13px;color:var(--mute);font-weight:500}
+.ck select,.ck input[type=text]{border:1px solid var(--line);border-radius:6px;padding:7px 8px;background:var(--card);min-height:40px;font-size:16px}
+.ck input[type=text]{width:7.5em;font-variant-numeric:tabular-nums;text-align:right}
+.ok{border-color:var(--grn)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--grn) 35%,transparent)}
+.bad{border-color:var(--red)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--red) 35%,transparent)}
+.hint{font-size:13px;color:var(--red);display:block;margin-top:3px}
+.score{font-weight:500}
+.step{border:1px solid var(--line);border-radius:10px;padding:12px}
+.step p{margin:.3em 0 .6em;max-width:80ch}
+@media(max-width:600px){.ck table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+</style>
+
+<script>
+{
+/* ======================================================================
+   Svg helpers. Every drawing works in model mm with y up, mapped into a
+   fixed viewBox, so figures scale with the panel.
+   ====================================================================== */
+const C = {ink:'currentColor', blue:'#1f5fbf', gray:'#6b7079', teal:'#0b7285', red:'#b3261e', grn:'#03893d', org:'#d9480f', navy:'#003057', yf:'var(--yf)', bf:'var(--bf)'};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r2 = v => Math.round(v * 1000) / 1000;
+const f = (v, d = 2) => (Math.abs(v) < 5e-7 ? 0 : v).toFixed(d);
+const sg = (v, d = 2) => { v = r2(v); return v === 0 ? '0' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(d); };
+
+function frame(x0, x1, y0, y1, W, Hf) {
+  const s = W / (x1 - x0), sy = Hf ? Hf / (y1 - y0) : s, H = (y1 - y0) * sy, o = [];
+  const X = x => +((x - x0) * s).toFixed(1), Y = y => +((y1 - y) * sy).toFixed(1);
+  const F = {s, sy, W, H, X, Y, o,
+    poly(pts, fill, stroke, w = 1.6, extra = '') { o.push(`<polygon points="${pts.map(p => X(p[0]) + ',' + Y(p[1])).join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-linejoin="round" ${extra}/>`); },
+    rect(xa, ya, xb, yb, fill, op = .9) { const [a, b] = [Math.min(X(xa), X(xb)), Math.max(X(xa), X(xb))], [c, d] = [Math.min(Y(ya), Y(yb)), Math.max(Y(ya), Y(yb))]; if (b - a < .2 || d - c < .2) return; o.push(`<rect x="${a}" y="${c}" width="${(b - a).toFixed(1)}" height="${(d - c).toFixed(1)}" fill="${fill}" fill-opacity="${op}"/>`); },
+    line(xa, ya, xb, yb, col = C.gray, w = 1, extra = '') { o.push(`<line x1="${X(xa)}" y1="${Y(ya)}" x2="${X(xb)}" y2="${Y(yb)}" stroke="${col}" stroke-width="${w}" ${extra}/>`); },
+    cl(x, ya, yb) { F.line(x, ya, x, yb, C.gray, 1, 'stroke-dasharray="12 4 3 4"'); },
+    clh(y, xa, xb) { F.line(xa, y, xb, y, C.gray, 1, 'stroke-dasharray="12 4 3 4"'); },
+    text(x, y, t, col = C.ink, sz = 13, anc = 'middle', wt = 700, bg = false) {
+      if (bg) { const w = 7.6 * String(t).length + 6; o.push(`<rect x="${(anc === 'middle' ? X(x) - w / 2 : anc === 'start' ? X(x) - 2 : X(x) - w + 2).toFixed(1)}" y="${(Y(y) - sz + 1).toFixed(1)}" width="${w.toFixed(1)}" height="${sz + 4}" fill="var(--card)" fill-opacity=".92"/>`); }
+      o.push(`<text x="${X(x)}" y="${Y(y)}" fill="${col}" font-size="${sz}" font-weight="${wt}" text-anchor="${anc}">${esc(t)}</text>`);
+    },
+    head(px, py, ang, col, n = 7) { const a = ang + 2.7, b = ang - 2.7; o.push(`<polygon points="${px},${py} ${(px + n * Math.cos(a)).toFixed(1)},${(py + n * Math.sin(a)).toFixed(1)} ${(px + n * Math.cos(b)).toFixed(1)},${(py + n * Math.sin(b)).toFixed(1)}" fill="${col}"/>`); },
+    dimH(y, xa, xb, t, col = C.org, ext = [], below = false) {
+      for (const [ex, ey] of ext) F.line(ex, ey, ex, y + (y > ey ? 1.2 : -1.2) * 4 / s, col, .8);
+      F.line(xa, y, xb, y, col, 1.2); const sgn = xb > xa ? 1 : -1;
+      F.head(X(xb), Y(y), sgn > 0 ? 0 : Math.PI, col); F.head(X(xa), Y(y), sgn > 0 ? Math.PI : 0, col);
+      F.text((xa + xb) / 2, y + (below ? -16 : 5) / s, t, col, 13, 'middle', 700, true);
+    },
+    dimV(x, ya, yb, t, col = C.org, ext = [], side = 'r') {
+      for (const [ex, ey] of ext) F.line(ex, ey, x + (x > ex ? 4 : -4) / s, ey, col, .8);
+      F.line(x, ya, x, yb, col, 1.2); const up = yb > ya;
+      F.head(X(x), Y(yb), up ? -Math.PI / 2 : Math.PI / 2, col); F.head(X(x), Y(ya), up ? Math.PI / 2 : -Math.PI / 2, col);
+      F.text(x + (side === 'r' ? 6 : -6) / s, (ya + yb) / 2 - 4 / s, t, col, 13, side === 'r' ? 'start' : 'end', 700, true);
+    },
+    datum(x, y, dx, dy, lx, ly, k, col = C.teal) {
+      // ASME Y14.5 datum feature symbol: triangle on the face or its extension line, leader to a boxed letter
+      const px = X(x), py = Y(y), sx = dx, sy = -dy, nx = -sy, ny = sx, t = 6, h = 8;
+      const ax = px + sx * h, ay = py + sy * h;
+      o.push(`<polygon points="${(px + nx * t).toFixed(1)},${(py + ny * t).toFixed(1)} ${(px - nx * t).toFixed(1)},${(py - ny * t).toFixed(1)} ${ax.toFixed(1)},${ay.toFixed(1)}" fill="${col}"/>`);
+      o.push(`<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${X(lx)}" y2="${Y(ly)}" stroke="${col}" stroke-width="1.3"/>`);
+      o.push(`<rect x="${X(lx) - 11}" y="${Y(ly) - 11}" width="22" height="22" fill="var(--card)" stroke="${col}" stroke-width="1.6"/><text x="${X(lx)}" y="${Y(ly) + 5}" text-anchor="middle" font-size="15" font-weight="700" fill="${col}">${k}</text>`);
+    },
+    face(xa, ya, xb, yb) { F.line(xa, ya, xb, yb, C.teal, 4.5, 'stroke-linecap="round"'); },
+    gap(xa, ya, xb, yb, v) { if (Math.abs(v) > 1e-9) F.rect(xa, ya, xb, yb, v < 0 ? C.red : C.grn, .85); },
+    svg(label) { return `<svg viewBox="0 0 ${W} ${H.toFixed(0)}" role="img" aria-label="${esc(label)}">${o.join('')}</svg>`; }
+  };
+  return F;
+}
+
+/* ======================================================================
+   Part library. Chain parts: each dimension has nominal, limits, the face
+   it is measured from (its implied datum), and a coefficient in each result.
+   Clearance and results are sums of coefficient times actual value.
+   ====================================================================== */
+const D = (id, label, part, nom, lo, hi, kind, from, choices, extra = {}) => ({id, label, part, nom, lo, hi, kind, from, choices, ...extra});
+const PM = (n, t) => [n - t, n + t];
+const LIB = [];
+const SIDE = ['Left face (datum B)', 'Bottom face (datum A)', 'Right face', 'Top face', 'Hole 1 axis', 'No datum: a size dimension'];
+
+/* ---------------- Level 1: single parts ---------------- */
+LIB.push({id: 'step', level: 1, title: 'Step block', type: 'chain',
+  brief: 'A step block is dimensioned from its left face. Find how long the right-hand step can be. The drawing never gives that length, so it comes from two dimensions.',
+  dims: [D('L', 'Overall length 80 ±0.1', 'p', 80, ...PM(80, .1), 'location', SIDE[0], SIDE), D('S', 'Step location 30 ±0.1', 'p', 30, ...PM(30, .1), 'location', SIDE[0], SIDE)],
+  results: [{name: 'Right step length', fit: false, coef: {L: 1, S: -1}}],
+  draw(F, v) {
+    const L = v.L, S = v.S;
+    F.poly([[0, 0], [L, 0], [L, 20], [S, 20], [S, 40], [0, 40]], C.bf, C.gray);
+    F.face(0, 0, 0, 40); F.line(0, -3, 0, -22, C.gray, .8);
+    F.dimH(-8, 0, L, f(r(v, 'L'), 1).replace(/\.0$/, ''), C.gray, [[L, 0]]); F.dimH(-17, 0, S, f(r(v, 'S'), 1).replace(/\.0$/, ''), C.gray, [[S, 0]]);
+    F.line(S, 20, S, 50, C.gray, .8); F.line(L, 20, L, 50, C.gray, .8);
+    F.dimH(47, S, L, 'result', C.org); F.datum(0, -19, -1, 0, -9, -19, 'B');
+  }, view: [-16, 92, -28, 56]});
+
+LIB.push({id: 'slot', level: 1, title: 'Slot to top face', type: 'chain',
+  brief: 'This is the V-block side slot. The yoke cares how far the slot top sits below the top face, but the drawing locates the slot from the bottom. Find that distance.',
+  dims: [D('H', 'Height 60 ±0.1', 'p', 60, ...PM(60, .1), 'location', SIDE[1], SIDE), D('loc', 'Slot location 24 ±0.1', 'p', 24, ...PM(24, .1), 'location', SIDE[1], SIDE),
+         D('h', 'Slot height 12 ±0.1', 'p', 12, ...PM(12, .1), 'size', 'No datum: a size dimension', SIDE)],
+  results: [{name: 'Slot top to top face', fit: false, coef: {H: 1, loc: -1, h: -1}}],
+  draw(F, v) {
+    const H = v.H, sb = v.loc, st = v.loc + v.h;
+    F.poly([[0, 0], [40, 0], [40, sb], [34, sb], [34, st], [40, st], [40, H], [0, H]], C.bf, C.gray);
+    F.face(0, 0, 40, 0); F.line(0, 0, -24, 0, C.gray, .8);
+    F.dimV(-20, 0, H, f(r(v, 'H'), 1).replace(/\.0$/, ''), C.gray, [[0, H]], 'l'); F.dimV(-9, 0, sb, f(r(v, 'loc'), 1).replace(/\.0$/, ''), C.gray, [[34, sb]], 'l');
+    F.dimV(49, sb, st, f(r(v, 'h'), 1).replace(/\.0$/, ''), C.gray, [[40, sb], [40, st]]);
+    F.dimV(49, st, H, 'result', C.org, [[40, H]]); F.datum(-14, 0, 0, -1, -14, -9, 'A');
+  }, view: [-30, 70, -16, 66]});
+
+LIB.push({id: 'holes', level: 1, title: 'Hole spacing, baseline', type: 'chain',
+  brief: 'Two holes are both located from datum B, the left face. This is baseline dimensioning. Find the range of the center distance between them.',
+  dims: [D('h1', 'Hole 1 at 20 ±0.1', 'p', 20, ...PM(20, .1), 'location', SIDE[0], SIDE), D('h2', 'Hole 2 at 70 ±0.1', 'p', 70, ...PM(70, .1), 'location', SIDE[0], SIDE)],
+  results: [{name: 'Hole center distance', fit: false, coef: {h1: -1, h2: 1}}],
+  draw(F, v) { holes(F, v, v.h1, v.h2, 'base'); }, view: [-14, 104, -32, 44]});
+
+LIB.push({id: 'chainhole', level: 1, title: 'Hole to edge, chained', type: 'chain',
+  brief: 'Here hole 2 is located from hole 1, not from the edge. This is chain dimensioning: each dimension starts where the last one ended. Find how far hole 2 sits from the right edge.',
+  dims: [D('L', 'Plate length 100 ±0.1', 'p', 100, ...PM(100, .1), 'location', SIDE[0], SIDE), D('h1', 'Hole 1 at 20 ±0.1', 'p', 20, ...PM(20, .1), 'location', SIDE[0], SIDE),
+         D('s', 'Spacing 50 ±0.1', 'p', 50, ...PM(50, .1), 'location', SIDE[4], SIDE)],
+  results: [{name: 'Hole 2 to right edge', fit: false, coef: {L: 1, h1: -1, s: -1}}],
+  draw(F, v) { holes(F, v, v.h1, v.h1 + v.s, 'chain'); }, view: [-14, 104, -32, 44]});
+
+LIB.push({id: 'tube', level: 1, title: 'Tube wall', type: 'chain',
+  brief: 'A tube is made to an outside and an inside diameter. The wall is half their difference, so each tolerance counts half. Find the thinnest and thickest wall.',
+  dims: [D('OD', 'Outside diameter Ø20 ±0.1', 'p', 20, ...PM(20, .1), 'size', 'No datum: a size dimension', SIDE), D('ID', 'Inside diameter Ø16 ±0.1', 'p', 16, ...PM(16, .1), 'size', 'No datum: a size dimension', SIDE)],
+  results: [{name: 'Wall thickness', fit: false, coef: {OD: .5, ID: -.5}}],
+  draw(F, v) {
+    F.o.push(`<circle cx="${F.X(0)}" cy="${F.Y(0)}" r="${(v.OD / 2 * F.s).toFixed(1)}" fill="${C.bf}" stroke="${C.gray}" stroke-width="1.6"/><circle cx="${F.X(0)}" cy="${F.Y(0)}" r="${(v.ID / 2 * F.s).toFixed(1)}" fill="var(--card)" stroke="${C.gray}" stroke-width="1.6"/>`);
+    F.cl(0, -13, 13); F.clh(0, -13, 13);
+    F.dimH(-13, -v.OD / 2, v.OD / 2, 'Ø' + f(r(v, 'OD'), 1).replace(/\.0$/, ''), C.gray, [[-v.OD / 2, 0], [v.OD / 2, 0]]);
+    F.dimH(3, -v.ID / 2, v.ID / 2, 'Ø' + f(r(v, 'ID'), 1).replace(/\.0$/, ''), C.gray);
+    F.dimH(-3, v.ID / 2, v.OD / 2, 'wall', C.org);
+  }, view: [-16, 16, -17, 14]});
+
+function holes(F, v, x1, x2, mode) {
+  const L = v.L || 100;
+  F.poly([[0, 0], [L, 0], [L, 30], [0, 30]], C.bf, C.gray); F.face(0, 0, 0, 30);
+  for (const x of [x1, x2]) { F.o.push(`<circle cx="${F.X(x)}" cy="${F.Y(15)}" r="${(4 * F.s).toFixed(1)}" fill="var(--card)" stroke="${C.gray}" stroke-width="1.6"/>`); F.cl(x, 6, 38); F.clh(15, x - 7, x + 7); }
+  F.line(0, 30, 0, 40, C.gray, .8);
+  if (mode === 'base') { F.dimH(34, 0, x1, f(r(v, 'h1'), 1).replace(/\.0$/, ''), C.gray); F.dimH(40, 0, x2, f(r(v, 'h2'), 1).replace(/\.0$/, ''), C.gray); F.dimH(-8, x1, x2, 'result', C.org, [[x1, 6], [x2, 6]]); }
+  else { F.dimH(34, 0, x1, f(r(v, 'h1'), 1).replace(/\.0$/, ''), C.gray); F.dimH(34, x1, x2, f(r(v, 's'), 1).replace(/\.0$/, ''), C.gray); F.line(L, 0, L, -14, C.gray, .8); F.line(0, 0, 0, -26, C.gray, .8);
+    F.dimH(-22, 0, L, f(r(v, 'L'), 1).replace(/\.0$/, ''), C.gray); F.dimH(-10, x2, L, 'result', C.org, [[x2, 6]]); }
+  F.datum(0, mode === 'base' ? 38 : -24, -1, 0, -9, mode === 'base' ? 38 : -24, 'B');
+}
+
+/* ---------------- Level 2: two parts ---------------- */
+const YK = {W: 60, H: 60, h: 12, loc: 24, d: 6, G: 60, g: 48, f: 12, S: 36};
+LIB.push({id: 'yoke', level: 2, title: 'Yoke on V-block (walkthrough)', type: 'chain', walk: true,
+  brief: 'The page you just read, as an activity. Nine controlling dimensions, four fits. Drag each dimension and watch which fits feel it, then work all four stack-ups.',
+  dims: [
+    D('G', 'Yoke 60 between the legs', 'y', 60, ...PM(60, .1), 'location', 'Yoke left leg inner face (datum B)', ['Yoke left leg inner face (datum B)', 'Yoke bottom (datum A)', 'Yoke centerline', 'No datum: a size dimension']),
+    D('g', 'Yoke 48 between the foot tips', 'y', 48, ...PM(48, .1), 'size', 'Yoke centerline', ['Yoke left leg inner face (datum B)', 'Yoke bottom (datum A)', 'Yoke centerline', 'No datum: a size dimension']),
+    D('f', 'Yoke foot height 12', 'y', 12, ...PM(12, .1), 'location', 'Yoke bottom (datum A)', ['Yoke left leg inner face (datum B)', 'Yoke bottom (datum A)', 'Yoke centerline', 'No datum: a size dimension']),
+    D('S', 'Yoke 36, foot bottom to shoulder', 'y', 36, ...PM(36, .1), 'location', 'Yoke bottom (datum A)', ['Yoke left leg inner face (datum B)', 'Yoke bottom (datum A)', 'Yoke centerline', 'No datum: a size dimension']),
+    D('W', 'Block width 60', 'b', 60, ...PM(60, .1), 'location', 'Block left face (datum B)', ['Block left face (datum B)', 'Block bottom (datum A)', 'Each side face', 'Slot bottom']),
+    D('d', 'Block slot depth 6 (each)', 'b', 6, ...PM(6, .1), 'location', 'Each side face', ['Block left face (datum B)', 'Block bottom (datum A)', 'Each side face', 'Slot bottom'], {mult: 2}),
+    D('h', 'Block slot height 12', 'b', 12, ...PM(12, .1), 'size', 'Slot bottom', ['Block left face (datum B)', 'Block bottom (datum A)', 'Each side face', 'Slot bottom']),
+    D('loc', 'Block slot location 24', 'b', 24, ...PM(24, .1), 'location', 'Block bottom (datum A)', ['Block left face (datum B)', 'Block bottom (datum A)', 'Each side face', 'Slot bottom']),
+    D('H', 'Block height 60', 'b', 60, ...PM(60, .1), 'location', 'Block bottom (datum A)', ['Block left face (datum B)', 'Block bottom (datum A)', 'Each side face', 'Slot bottom'])],
+  results: [
+    {name: 'Fit 1: legs around the block', fit: true, coef: {G: 1, W: -1}, fix: {dim: 'G', ans: 60.2}},
+    {name: 'Fit 2: foot tips to slot floors', fit: true, coef: {g: 1, W: -1, d: 2}, fix: {dim: 'g', ans: 48.4}},
+    {name: 'Fit 3: foot in the slot', fit: true, coef: {h: 1, f: -1}, fix: {dim: 'f', ans: 11.8}},
+    {name: 'Fit 4: shoulders over the top face', fit: true, coef: {S: 1, f: -1, H: -1, loc: 1, h: 1}, fix: {dim: 'S', ans: 36.3, note: 'with the foot already changed to 11.8'}}],
+  note: 'Slot depth appears twice in fit 2, once for each slot, so its coefficient is 2. Its slider moves both slots together.',
+  draw(F, v) { yokeDraw(F, v); }, view: [-50, 50, -66, 10]});
+
+function yokeDraw(F, v) {
+  const xL = -30, yb = -60, top = yb + v.H, sb = yb + v.loc, st = sb + v.h, xR = xL + v.W, flL = xL + v.d, flR = xR - v.d, Vc = xL + 30;
+  const yl = xL, yr = xL + v.G, Cx = xL + 30, ft = st, fb = st - v.f, tl = Cx - v.g / 2, tr = Cx + v.g / 2, sh = fb + v.S;
+  const VF = 20 - 20 / Math.tan(50 * Math.PI / 180);
+  const yk = [[yl, sh], [yl, ft], [tl, ft], [tl, fb], [Cx - 40, fb], [Cx - 40, sh + 30], [Cx + 40, sh + 30], [Cx + 40, fb], [tr, fb], [tr, ft], [yr, ft], [yr, sh], [Cx + 24, sh]];
+  for (let a = 6; a < 180; a += 6) yk.push([Cx + 24 * Math.cos(a * Math.PI / 180), sh + 24 * Math.sin(a * Math.PI / 180)]);
+  yk.push([Cx - 24, sh]);
+  F.cl(Cx, -64, 9);
+  F.poly(yk, C.yf, C.blue, 1.8);
+  F.poly([[Vc - 20, top], [Vc - VF, top - 20], [Vc + VF, top - 20], [Vc + 20, top], [xR, top], [xR, st], [flR, st], [flR, sb], [xR, sb], [xR, yb], [Vc + 20, yb], [Vc + VF, yb + 20], [Vc - VF, yb + 20], [Vc - 20, yb], [xL, yb], [xL, sb], [flL, sb], [flL, st], [xL, st], [xL, top]], C.bf, C.gray, 1.6, 'fill-opacity=".88"');
+  F.gap(xR, st, yr, Math.min(top, sh), yr - xR);
+  F.gap(flR, fb, tr, ft, tr - flR); F.gap(tl, fb, flL, ft, flL - tl);
+  F.gap(Math.max(flR, tr), sb, Math.min(xR, yr), fb, fb - sb); F.gap(Math.max(xL, yl), sb, Math.min(flL, tl), fb, fb - sb);
+  F.gap(Cx + 24, top, Math.min(xR, yr), sh, sh - top); F.gap(Math.max(xL, yl), top, Cx - 24, sh, sh - top);
+  F.face(xL, yb, Vc - 20, yb); F.face(Vc + 20, yb, xR, yb); F.face(xL, yb, xL, top);
+  F.datum(xL, -46, -1, 0, xL - 10, -46, 'B');
+  F.line(xL, yb, xL - 14, yb, C.gray, .8); F.datum(xL - 9, yb, 0, -1, xL - 9, yb - 3.5, 'A');
+  const lab = (x, y, n) => { F.o.push(`<circle cx="${F.X(x)}" cy="${F.Y(y)}" r="10" fill="${C.navy}"/><text x="${F.X(x)}" y="${F.Y(y) + 4.5}" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">${n}</text>`); };
+  lab(Cx + 45, (st + Math.min(top, sh)) / 2, 1); lab(xR - 12, (fb + ft) / 2, 2); lab(Cx + 45, (sb + fb) / 2 - 2, 3); lab(Cx + 45, sh + 4, 4);
+}
+
+LIB.push({id: 'shaft', level: 2, title: 'Shaft in a hole', type: 'chain',
+  brief: 'A shaft runs in a bored hole. Both use unilateral tolerances: the hole can only grow from 20.00 and the shaft can only shrink from 19.90. Find the clearance range on diameter.',
+  dims: [D('Dh', 'Hole Ø20.00 +0.10/0', 'b', 20, 20, 20.1, 'size', 'No datum: a size dimension', SIDE), D('Ds', 'Shaft Ø19.90 0/−0.10', 'y', 19.9, 19.8, 19.9, 'size', 'No datum: a size dimension', SIDE)],
+  results: [{name: 'Diametral clearance', fit: true, coef: {Dh: 1, Ds: -1}}],
+  draw(F, v) {
+    F.poly([[-22, -16], [22, -16], [22, 16], [-22, 16]], C.bf, C.gray);
+    F.rect(-22, -v.Dh / 2, 22, v.Dh / 2, 'var(--card)', 1); F.line(-22, v.Dh / 2, 22, v.Dh / 2, C.gray, 1.6); F.line(-22, -v.Dh / 2, 22, -v.Dh / 2, C.gray, 1.6);
+    F.poly([[-30, -v.Ds / 2], [30, -v.Ds / 2], [30, v.Ds / 2], [-30, v.Ds / 2]], C.yf, C.blue, 1.8);
+    F.gap(-22, v.Ds / 2, 22, v.Dh / 2, v.Dh / 2 - v.Ds / 2); F.gap(-22, -v.Dh / 2, 22, -v.Ds / 2, v.Dh / 2 - v.Ds / 2);
+    F.clh(0, -34, 34);
+    F.dimV(26, -v.Dh / 2, v.Dh / 2, 'Ø' + f(r(v, 'Dh'), 2), C.gray, [[22, v.Dh / 2], [22, -v.Dh / 2]]); F.dimV(-34, -v.Ds / 2, v.Ds / 2, 'Ø' + f(r(v, 'Ds'), 2), C.blue, [[-30, v.Ds / 2], [-30, -v.Ds / 2]], 'l');
+  }, view: [-46, 40, -20, 20]});
+
+LIB.push({id: 'channel', level: 2, title: 'Block in a U-channel', type: 'chain',
+  brief: 'A 40 wide block drops into a channel drawn 40 wide. Same nominal, so the drawing promises line to line. Find the clearance range, then fix the channel so every pair within tolerance assembles.',
+  dims: [D('Wc', 'Channel opening 40 ±0.1', 'b', 40, ...PM(40, .1), 'location', 'Left face (datum B)', SIDE), D('Wb', 'Block width 40 ±0.1', 'y', 40, ...PM(40, .1), 'location', 'Left face (datum B)', SIDE)],
+  results: [{name: 'Clearance', fit: true, coef: {Wc: 1, Wb: -1}, fix: {dim: 'Wc', ans: 40.2}}],
+  draw(F, v) {
+    F.poly([[-10, 0], [v.Wc + 10, 0], [v.Wc + 10, 30], [v.Wc, 30], [v.Wc, 8], [0, 8], [0, 30], [-10, 30]], C.bf, C.gray);
+    F.poly([[0, 8], [v.Wb, 8], [v.Wb, 34], [0, 34]], C.yf, C.blue, 1.8, 'fill-opacity=".9"');
+    F.gap(v.Wb, 8, v.Wc, 30, v.Wc - v.Wb); F.face(0, 8, 0, 30);
+    F.dimH(-5, 0, v.Wc, f(r(v, 'Wc'), 1).replace(/\.0$/, ''), C.gray, [[0, 8], [v.Wc, 8]]); F.dimH(40, 0, v.Wb, f(r(v, 'Wb'), 1).replace(/\.0$/, ''), C.blue, [[0, 34], [v.Wb, 34]]);
+  }, view: [-16, 56, -12, 46]});
+
+LIB.push({id: 'plates', level: 2, title: 'Three plates in a housing', type: 'chain',
+  brief: 'Three 10 mm plates stack into a 30 deep pocket and a cover must close flat. Four dimensions stack. Find the clearance range, then fix the pocket depth.',
+  dims: [D('P', 'Pocket depth 30 ±0.1', 'b', 30, ...PM(30, .1), 'location', 'Top face', SIDE), D('t1', 'Plate 1, 10 ±0.1', 'y', 10, ...PM(10, .1), 'size', 'No datum: a size dimension', SIDE),
+         D('t2', 'Plate 2, 10 ±0.1', 'y', 10, ...PM(10, .1), 'size', 'No datum: a size dimension', SIDE), D('t3', 'Plate 3, 10 ±0.1', 'y', 10, ...PM(10, .1), 'size', 'No datum: a size dimension', SIDE)],
+  results: [{name: 'Gap under the cover', fit: true, coef: {P: 1, t1: -1, t2: -1, t3: -1}, fix: {dim: 'P', ans: 30.4}}],
+  draw(F, v) {
+    const b = 30 - v.P;
+    F.poly([[-8, b - 8], [48, b - 8], [48, 30], [40, 30], [40, b], [0, b], [0, 30], [-8, 30]], C.bf, C.gray);
+    let y = b; const cols = ['#c7d7ef', '#b5cae9', '#a3bde3'];
+    [v.t1, v.t2, v.t3].forEach((t, i) => { F.poly([[2, y], [38, y], [38, y + t], [2, y + t]], cols[i], C.blue, 1.4); y += t; });
+    F.poly([[-8, 30], [48, 30], [48, 35], [-8, 35]], 'none', C.gray, 1.4, 'stroke-dasharray="5 4"');
+    F.gap(2, y, 38, 30, 30 - y); F.face(-8, 30, 48, 30);
+    F.dimV(53, b, 30, f(r(v, 'P'), 1).replace(/\.0$/, ''), C.gray, [[48, 30]]);
+    F.text(20, 37.5, 'cover', C.gray, 12);
+  }, view: [-12, 66, -14, 40]});
+
+LIB.push({id: 'lid', level: 2, title: 'Lid lip in a box', type: 'chain',
+  brief: 'A lid lip drops into a box opening. The tolerances differ: the lip is held tighter than the box. Find the clearance range. Does every pair assemble?',
+  dims: [D('Bo', 'Box opening 50 ±0.1', 'b', 50, ...PM(50, .1), 'location', 'Left face (datum B)', SIDE), D('Li', 'Lid lip 49.8 ±0.05', 'y', 49.8, ...PM(49.8, .05), 'location', 'Left face (datum B)', SIDE)],
+  results: [{name: 'Clearance', fit: true, coef: {Bo: 1, Li: -1}}],
+  draw(F, v) {
+    F.poly([[-6, 0], [v.Bo + 6, 0], [v.Bo + 6, 24], [v.Bo, 24], [v.Bo, 6], [0, 6], [0, 24], [-6, 24]], C.bf, C.gray);
+    F.poly([[0, 18], [v.Li, 18], [v.Li, 28], [v.Bo + 8, 28], [v.Bo + 8, 33], [-8, 33], [-8, 28], [0, 28]], C.yf, C.blue, 1.8, 'fill-opacity=".9"');
+    F.gap(v.Li, 18, v.Bo, 24, v.Bo - v.Li); F.face(0, 6, 0, 24);
+    F.dimH(-5, 0, v.Bo, f(r(v, 'Bo'), 1).replace(/\.0$/, ''), C.gray, [[0, 6], [v.Bo, 6]]); F.dimH(14, 0, v.Li, f(r(v, 'Li'), 2), C.blue, [[v.Li, 18]], true);
+  }, view: [-12, 64, -12, 38]});
+
+/* ---------------- Level 3: GD&T ---------------- */
+LIB.push({id: 'pos', level: 3, title: 'Position, RFS', type: 'pos',
+  brief: 'A Ø10 hole is located at basic 30 and 20 from datums A and B, with a position tolerance of Ø0.2. The zone is a circle around the true position, not a square. Drag the hole center and compare it with an old ±0.1 square zone.',
+  fcf: ['⌖', 'Ø0.2', 'A', 'B'], tol: .2, mmc: null,
+  meas: [{id: 'H1', x: 30.06, y: 19.93, size: 10.05}, {id: 'H2', x: 30.09, y: 20.08, size: 10.05}, {id: 'H3', x: 29.95, y: 20.00, size: 10.05}, {id: 'H4', x: 30.00, y: 20.10, size: 10.05}]});
+LIB.push({id: 'posm', level: 3, title: 'Position at MMC, bonus', type: 'pos',
+  brief: 'Same hole, now Ø10.0 +0.2/0 with position Ø0.1 at MMC. When the hole is made bigger than its MMC, the extra size is bonus tolerance added to the position zone. Change the hole size and watch the zone grow.',
+  fcf: ['⌖', 'Ø0.1', 'M', 'A', 'B'], tol: .1, mmc: 10.0, lmc: 10.2,
+  meas: [{id: 'H1', x: 30.04, y: 20.03, size: 10.00}, {id: 'H2', x: 30.08, y: 20.06, size: 10.12}, {id: 'H3', x: 30.07, y: 19.95, size: 10.05}, {id: 'H4', x: 29.90, y: 20.00, size: 10.20}]});
+LIB.push({id: 'vc', level: 3, title: 'Virtual condition: pin in hole', type: 'vc',
+  brief: 'A pin on one part must enter a hole in another. Both carry position at MMC. The worst case each part can present is its virtual condition. If the pin\'s virtual condition is no bigger than the hole\'s, every pair within tolerance assembles.',
+  hole: {nom: 10.0, lo: 10.0, hi: 10.2, tol: .1}, pin: {nom: 9.8, lo: 9.7, hi: 9.8, tol: .1}});
+LIB.push({id: 'flat', level: 3, title: 'Flatness', type: 'form', mode: 'flat',
+  brief: 'A plate top is 10 ±0.1 thick with flatness 0.05. Flatness is a zone of two parallel planes the surface must fit between, with no datum. It refines the size tolerance: the surface can sit anywhere in the size limits but must stay this flat.',
+  fcf: ['⏥', '0.05'], tol: .05, pts: [10.02, 10.04, 10.01, 10.05, 10.03, 10.00, 10.02, 10.04], nom: 10, stol: .1});
+LIB.push({id: 'perp', level: 3, title: 'Perpendicularity', type: 'form', mode: 'perp',
+  brief: 'A wall must be perpendicular to datum A within 0.05. The zone is two parallel planes 0.05 apart, both at exactly 90° to datum A. Measurements are offsets of the wall from a true perpendicular, taken at five heights.',
+  fcf: ['⟂', '0.05', 'A'], tol: .05, pts: [0.00, 0.02, 0.03, 0.05, 0.06], hts: [0, 10, 20, 30, 40]});
+
+function r(v, id) { return v.__actual ? v.__actual[id] : v[id]; }
+
+/* ======================================================================
+   State, navigation, persistence
+   ====================================================================== */
+let cur = LIB[0].id, tab = 'explore', EXF = 30;
+const vals = {};
+let done = {};
+try { done = JSON.parse(localStorage.getItem('stklab-done') || '{}'); } catch (e) { done = {}; }
+const save = () => { try { localStorage.setItem('stklab-done', JSON.stringify(done)); } catch (e) {} };
+const LV = {1: 'Level 1: single parts', 2: 'Level 2: two parts stacking', 3: 'Level 3: GD&T feature control frames'};
+
+function nav() {
+  const el = document.getElementById('nav');
+  el.innerHTML = [1, 2, 3].map(l => `<h3>${LV[l]}</h3>` + LIB.filter(p => p.level === l).map(p =>
+    `<button data-id="${p.id}" class="${done[p.id] ? 'done' : ''}" aria-current="${p.id === cur}"><span class="dot">${done[p.id] ? '✓' : ''}</span><span>${esc(p.title)}</span></button>`).join('')).join('');
+}
+document.getElementById('nav').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (!b) return; go(b.dataset.id); });
+function go(id) { cur = id; tab = 'explore'; try { history.replaceState(null, '', '#' + id); } catch (e) {} nav(); render(); document.getElementById('main').scrollIntoView({block: 'start', behavior: 'smooth'}); }
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (LIB.some(p => p.id === h) && h !== cur) { cur = h; nav(); render(); } });
+
+function part() { return LIB.find(p => p.id === cur); }
+function fcfHTML(a) { return `<span class="fcf">${a.map(x => `<span>${x === 'M' ? '<span class="sym">M</span>' : esc(x)}</span>`).join('')}</span>`; }
+
+function render() {
+  const p = part(), m = document.getElementById('main');
+  m.innerHTML = `<div class="lvl">${LV[p.level]}</div><h2>${esc(p.title)}</h2>
+    <p class="brief">${esc(p.brief)}</p>${p.fcf ? `<p>Feature control frame: ${fcfHTML(p.fcf)}</p>` : ''}
+    <div class="tabs" role="tablist"><button role="tab" data-t="explore" aria-selected="${tab === 'explore'}">1. Explore</button><button role="tab" data-t="check" aria-selected="${tab === 'check'}">2. Check yourself</button></div>
+    <div id="pane"></div>`;
+  m.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b) return; tab = b.dataset.t; render(); });
+  ({chain: chainUI, pos: posUI, vc: vcUI, form: formUI})[p.type](document.getElementById('pane'), p);
+}
+
+/* ======================================================================
+   Chain parts: explore and check
+   ====================================================================== */
+function chainVals(p) { if (!vals[p.id]) vals[p.id] = Object.fromEntries(p.dims.map(d => [d.id, d.nom])); return vals[p.id]; }
+function resOf(p, R, v) { return p.dims.reduce((a, d) => a + (R.coef[d.id] || 0) * v[d.id], 0); }
+function worst(p, R, minimum) { return p.dims.reduce((a, d) => { const c = R.coef[d.id] || 0; if (!c) return a; return a + c * ((c > 0) === minimum ? d.lo : d.hi); }, 0); }
+function chainFig(p, v) {
+  const disp = {__actual: v}; for (const d of p.dims) disp[d.id] = d.nom + EXF * (v[d.id] - d.nom);
+  const [x0, x1, y0, y1] = p.view, F = frame(x0, x1, y0, y1, 480); p.draw(F, disp);
+  return F.svg(p.title + ' with dimensions at the values set by the sliders');
+}
+function verdict(R, x) { x = r2(x); if (!R.fit) return ['var(--org)', 'result']; return x > 0 ? ['var(--grn)', 'clearance'] : x < 0 ? ['var(--red)', 'interference'] : ['var(--navy)', 'line to line']; }
+
+function chainUI(el, p) {
+  if (tab === 'check') return chainCheck(el, p);
+  const v = chainVals(p);
+  el.innerHTML = `<div class="stage"><div><div class="fig" id="fg"></div>
+      <div class="legend"><span><i class="sw" style="background:var(--grn)"></i>clearance</span><span><i class="sw" style="background:var(--red)"></i>interference</span><span><i class="sw" style="background:var(--teal)"></i>datum face</span><span><i class="sw" style="background:var(--org)"></i>the result</span>
+      <label class="ex">Drawn <select id="exf">${[1, 10, 30].map(n => `<option ${n === EXF ? 'selected' : ''} value="${n}">${n}×</option>`).join('')}</select> actual tolerance</label></div></div>
+    <div class="ctl"><div class="res" id="rs"></div>
+      <div class="btns"><button class="btn" data-set="nom">All nominal</button><button class="btn" data-set="min">Worst case MMC <span class="sym">M</span></button><button class="btn" data-set="max">Worst case LMC <span class="sym">L</span></button></div>
+      ${p.dims.map(d => `<div class="row"><div class="hd"><b>${esc(d.label)}</b><span class="v" id="v-${d.id}"></span></div>
+        <input type="range" id="s-${d.id}" min="${d.lo}" max="${d.hi}" step="${(d.hi - d.lo) / 20}" value="${v[d.id]}" aria-label="${esc(d.label)}">
+        <small>${d.lo.toFixed(2)} to ${d.hi.toFixed(2)}. ${d.kind === 'size' ? 'Size dimension' : 'Location dimension'}, measured from: ${esc(d.from)}.</small></div>`).join('')}
+      ${p.note ? `<div class="note">${esc(p.note)}</div>` : ''}</div></div>`;
+  const upd = () => {
+    document.getElementById('fg').innerHTML = chainFig(p, v);
+    document.getElementById('rs').innerHTML = p.results.map(R => { const x = resOf(p, R, v), [c, w] = verdict(R, x);
+      return `<div style="border-color:${c}"><div class="k">${esc(R.name)}</div><div class="n" style="color:${c}">${R.fit ? sg(x) : f(x, 2)}</div><div class="k">${w}</div></div>`; }).join('');
+    for (const d of p.dims) document.getElementById('v-' + d.id).textContent = v[d.id].toFixed(d.hi - d.lo < .15 ? 3 : 2);
+  };
+  for (const d of p.dims) document.getElementById('s-' + d.id).addEventListener('input', e => { v[d.id] = +e.target.value; upd(); });
+  el.querySelector('#exf').addEventListener('change', e => { EXF = +e.target.value; upd(); });
+  el.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => {
+    const mode = b.dataset.set;
+    for (const d of p.dims) {
+      if (mode === 'nom') v[d.id] = d.nom;
+      else { const c = p.results.map(R => R.coef[d.id] || 0).find(x => x) || 0; v[d.id] = (c > 0) === (mode === 'min') ? d.lo : d.hi; }
+      document.getElementById('s-' + d.id).value = v[d.id];
+    }
+    upd();
+  }));
+  upd();
+}
+
+function num(s) { const t = String(s).trim().replace('−', '-').replace('+', ''); if (t === '' || isNaN(+t)) return null; return +t; }
+function mark(inp, ok, hint) {
+  inp.classList.toggle('ok', ok); inp.classList.toggle('bad', !ok);
+  let h = inp.parentElement.querySelector('.hint'); if (h) h.remove();
+  if (!ok && hint) { h = document.createElement('span'); h.className = 'hint'; h.textContent = hint; inp.parentElement.appendChild(h); }
+  return ok;
+}
+
+function chainCheck(el, p) {
+  const sel = (id, opts) => `<select id="${id}"><option value="">Choose</option>${opts.map(o => `<option>${esc(o)}</option>`).join('')}</select>`;
+  const fitTerm = p.results.some(R => R.fit);
+  el.innerHTML = `<div class="ck">
+    <div class="step"><h3>Step 1. Find the implied datums</h3><p>For each dimension, pick the face it is measured from. A size dimension has no datum of its own.</p>
+      <table class="stack"><thead><tr><th>Dimension</th><th>Measured from</th></tr></thead><tbody>
+      ${p.dims.map(d => `<tr><td>${esc(d.label)}</td><td>${sel('dt-' + d.id, d.choices)}</td></tr>`).join('')}</tbody></table></div>
+    ${p.results.map((R, i) => `<div class="step"><h3>Step ${i + 2}. ${esc(R.name)}</h3>
+      <p>For each dimension in this chain, decide whether a larger value makes the ${R.fit ? 'clearance' : 'result'} bigger or smaller, then enter the value it takes at worst case MMC <span class="sym">M</span>, the ${R.fit ? 'tightest fit' : 'smallest result'}.</p>
+      <table class="stack"><thead><tr><th>Dimension</th><th>Larger value makes it</th><th>Value at worst case <span class="sym">M</span></th></tr></thead><tbody>
+      ${p.dims.filter(d => R.coef[d.id]).map(d => `<tr><td>${esc(d.label)}</td><td>${sel(`dir-${i}-${d.id}`, ['bigger', 'smaller'])}</td><td><input type="text" inputmode="decimal" id="wv-${i}-${d.id}" aria-label="Worst case value for ${esc(d.label)}"></td></tr>`).join('')}</tbody></table>
+      <p>Now add the chain up at both extremes.${R.coef.d === 2 ? ' Remember both slot depths.' : ''}${R.coef.OD ? ' Remember each diameter counts half.' : ''}</p>
+      <table class="stack"><tbody><tr><td>Worst case MMC <span class="sym">M</span>, ${R.fit ? 'minimum clearance' : 'minimum'}</td><td><input type="text" inputmode="decimal" id="mn-${i}"></td></tr>
+      <tr><td>Worst case LMC <span class="sym">L</span>, ${R.fit ? 'maximum clearance' : 'maximum'}</td><td><input type="text" inputmode="decimal" id="mx-${i}"></td></tr>
+      ${R.fit ? `<tr><td>Does every pair within tolerance assemble?</td><td>${sel('as-' + i, ['yes', 'no'])}</td></tr>` : ''}
+      ${R.fix ? `<tr><td>New nominal for ${esc(p.dims.find(d => d.id === R.fix.dim).label)} so worst case MMC is line to line${R.fix.note ? ', ' + esc(R.fix.note) : ''}</td><td><input type="text" inputmode="decimal" id="fx-${i}"></td></tr>` : ''}
+      </tbody></table></div>`).join('')}
+    <div class="btns"><button class="btn pri" id="go">Check answers</button><button class="btn" id="clr">Clear</button><span class="score" id="sc" aria-live="polite"></span></div>
+    ${fitTerm ? '<p class="note">Clearance is the space minus what fills it. Positive is clearance, zero is line to line, negative is interference.</p>' : ''}</div>`;
+  el.querySelector('#clr').addEventListener('click', () => chainCheck(el, p));
+  el.querySelector('#go').addEventListener('click', () => {
+    let n = 0, ok = 0; const T = (good, inp, hint) => { n++; if (mark(inp, good, hint)) ok++; };
+    for (const d of p.dims) { const s = el.querySelector('#dt-' + d.id); T(s.value === d.from, s, d.kind === 'size' && d.from.startsWith('No') ? 'A size dimension: it says how big, not where.' : 'Look for the face where this dimension\'s extension line starts.'); }
+    p.results.forEach((R, i) => {
+      for (const d of p.dims) { const c = R.coef[d.id]; if (!c) continue;
+        const s = el.querySelector(`#dir-${i}-${d.id}`); T(s.value === (c > 0 ? 'bigger' : 'smaller'), s, c > 0 ? 'Is this part of the space, or does it add to the result?' : 'Does this fill the space, or take away from the result?');
+        const w = el.querySelector(`#wv-${i}-${d.id}`), want = c > 0 ? d.lo : d.hi, got = num(w.value); T(got !== null && Math.abs(got - want) < 5e-4, w, c > 0 ? 'Larger helps, so the worst case is the lower limit.' : 'Larger hurts, so the worst case is the upper limit.'); }
+      const mn = el.querySelector('#mn-' + i), mx = el.querySelector('#mx-' + i), wmn = worst(p, R, true), wmx = worst(p, R, false);
+      T(num(mn.value) !== null && Math.abs(num(mn.value) - wmn) < 5e-4, mn, 'Add coefficient × worst case value for every dimension in the chain.');
+      T(num(mx.value) !== null && Math.abs(num(mx.value) - wmx) < 5e-4, mx, 'Same chain, every dimension at its other limit.');
+      if (R.fit) { const a = el.querySelector('#as-' + i); T(a.value === (r2(wmn) >= 0 ? 'yes' : 'no'), a, 'Look at the sign of the minimum clearance.'); }
+      if (R.fix) { const x = el.querySelector('#fx-' + i); T(num(x.value) !== null && Math.abs(num(x.value) - R.fix.ans) < 5e-4, x, 'Move the nominal by the stack-up total, in the direction that adds clearance.'); }
+    });
+    el.querySelector('#sc').textContent = `${ok} of ${n} correct.` + (ok === n ? ' Done. Nice work.' : '');
+    if (ok === n) { done[p.id] = 1; save(); nav(); }
+  });
+}
+
+/* ======================================================================
+   Level 3: position (RFS and MMC with bonus)
+   ====================================================================== */
+const posState = {};
+function posDev(m) { return 2 * Math.hypot(m.x - 30, m.y - 20); }
+function posAllow(p, size) { return p.mmc == null ? p.tol : p.tol + Math.max(0, size - p.mmc); }
+function posFig(p, st) {
+  const R = .2, F = frame(-R, R, -R, R, 420), allow = posAllow(p, st.size), s = F.s;
+  const cx = F.X(0), cy = F.Y(0);
+  F.o.push(`<rect x="0" y="0" width="${F.W}" height="${F.H.toFixed(0)}" fill="none"/>`);
+  for (let g = -.2; g <= .2001; g += .05) { F.line(g, -R, g, R, 'var(--line)', g === 0 ? 0 : .7); F.line(-R, g, R, g, 'var(--line)', g === 0 ? 0 : .7); }
+  F.o.push(`<rect x="${F.X(-.1)}" y="${F.Y(.1)}" width="${(.2 * s).toFixed(1)}" height="${(.2 * s).toFixed(1)}" fill="none" stroke="${C.gray}" stroke-width="1.5" stroke-dasharray="6 4"/>`);
+  F.o.push(`<circle cx="${cx}" cy="${cy}" r="${(allow / 2 * s).toFixed(1)}" fill="${C.teal}" fill-opacity=".12" stroke="${C.teal}" stroke-width="2"/>`);
+  F.line(0, -R, 0, R, C.gray, 1, 'stroke-dasharray="12 4 3 4"'); F.line(-R, 0, R, 0, C.gray, 1, 'stroke-dasharray="12 4 3 4"');
+  const dx = st.x - 30, dy = st.y - 20, dev = 2 * Math.hypot(dx, dy), good = r2(dev) <= r2(allow);
+  F.line(0, 0, dx, dy, good ? C.grn : C.red, 2); F.line(dx, 0, dx, dy, C.org, 1, 'stroke-dasharray="3 3"'); F.line(0, 0, dx, 0, C.org, 1, 'stroke-dasharray="3 3"');
+  F.o.push(`<circle id="hc" cx="${F.X(dx)}" cy="${F.Y(dy)}" r="9" fill="${good ? C.grn : C.red}" stroke="#fff" stroke-width="2" style="cursor:grab"/>`);
+  F.text(.1, -.1 - .025, 'old ±0.1 square', C.gray, 12, 'end', 500);
+  F.text(0, allow / 2 + .012, `Ø${allow.toFixed(2)} zone`, C.teal, 13, 'middle', 700, true);
+  F.text(-R + .005, -R + .01, 'scale: one grid square = 0.05', C.gray, 12, 'start', 400);
+  return F;
+}
+/* Dragging. Handlers sit on the figure's container, which survives every redraw,
+   so the pointer stays captured on phones while the SVG inside is rebuilt. Touches
+   within 32 screen px of a handle grab it. */
+function dragOn(host, getF, pick, move) {
+  let h = null, id = null;
+  const at = e => { const svg = host.querySelector('svg'), b = svg.getBoundingClientRect(), F = getF();
+    return {x: (e.clientX - b.left) / b.width * F.W, y: (e.clientY - b.top) / b.height * F.H, k: b.width / F.W}; };
+  host.addEventListener('pointerdown', e => { const q = at(e); h = pick(q.x, q.y, 32 / q.k); if (h === null) return;
+    e.preventDefault(); id = e.pointerId; try { host.setPointerCapture(id); } catch (er) {} move(h, q.x, q.y); });
+  host.addEventListener('pointermove', e => { if (h === null || e.pointerId !== id) return; e.preventDefault(); const q = at(e); move(h, q.x, q.y); });
+  const end = e => { if (e.pointerId === id) { h = null; id = null; } };
+  host.addEventListener('pointerup', end); host.addEventListener('pointercancel', end);
+}
+
+function posUI(el, p) {
+  if (tab === 'check') return posCheck(el, p);
+  const st = posState[p.id] || (posState[p.id] = {x: 30.06, y: 20.07, size: p.mmc == null ? 10.05 : 10.05});
+  el.innerHTML = `<div class="stage"><div><div class="fig" id="fg" style="touch-action:none"></div>
+      <div class="legend"><span><i class="sw" style="background:var(--teal)"></i>position zone, centered on true position</span><span><i class="sw" style="background:var(--gray)"></i>±0.1 square for comparison</span></div></div>
+    <div class="ctl"><div class="res" id="rs"></div>
+      <div class="row"><div class="hd"><b>Hole center X (basic 30)</b><span class="v" id="vx"></span></div><input type="range" id="sx" min="29.8" max="30.2" step="0.005" value="${st.x}" aria-label="Hole center X"></div>
+      <div class="row"><div class="hd"><b>Hole center Y (basic 20)</b><span class="v" id="vy"></span></div><input type="range" id="sy" min="19.8" max="20.2" step="0.005" value="${st.y}" aria-label="Hole center Y"></div>
+      ${p.mmc != null ? `<div class="row"><div class="hd"><b>Actual hole size</b><span class="v" id="vs"></span></div><input type="range" id="ss" min="${p.mmc}" max="${p.lmc}" step="0.01" value="${st.size}" aria-label="Actual hole size"><small>MMC <span class="sym">M</span> ${p.mmc.toFixed(2)}, LMC <span class="sym">L</span> ${p.lmc.toFixed(2)}. Bonus = actual size − MMC.</small></div>` : ''}
+      <div class="note"><b>The circle formula.</b> The hole is off by X and Y at once, so its distance from true position is √(ΔX² + ΔY²). A position tolerance is a diameter, so the position error is twice that: 2√(ΔX² + ΔY²). Drag the dot, or use the sliders.</div>
+      <div class="note">Try X = 30.09 and Y = 20.09. Each direction is within ±0.1, so it passes the square. But it sits 0.25 across on diameter, outside a Ø0.2 circle. The square's corners hide a 0.28 diameter. The round zone treats every direction the same.</div></div></div>`;
+  let lastF = null;
+  const upd = () => {
+    const F = posFig(p, st), fg = document.getElementById('fg'); fg.innerHTML = F.svg('Position tolerance zone with the hole center');
+    const dx = st.x - 30, dy = st.y - 20, dev = posDev(st), allow = posAllow(p, st.size), good = r2(dev) <= r2(allow);
+    document.getElementById('rs').innerHTML = `<div><div class="k">ΔX, ΔY</div><div class="n" style="font-size:18px">${sg(dx, 3)}, ${sg(dy, 3)}</div></div>
+      <div style="border-color:${good ? 'var(--grn)' : 'var(--red)'}"><div class="k">Position error 2√(ΔX²+ΔY²)</div><div class="n" style="color:${good ? 'var(--grn)' : 'var(--red)'}">Ø${dev.toFixed(3)}</div><div class="k">${good ? 'inside the zone' : 'outside the zone'}</div></div>
+      <div><div class="k">Allowed${p.mmc != null ? ' = 0.1 + bonus ' + (st.size - p.mmc).toFixed(2) : ''}</div><div class="n" style="color:var(--teal)">Ø${allow.toFixed(2)}</div></div>`;
+    document.getElementById('vx').textContent = st.x.toFixed(3); document.getElementById('vy').textContent = st.y.toFixed(3);
+    if (p.mmc != null) document.getElementById('vs').textContent = st.size.toFixed(2);
+    lastF = F;
+  };
+  dragOn(el.querySelector('#fg'), () => lastF, (x, y, rr) => Math.hypot(x - lastF.X(st.x - 30), y - lastF.Y(st.y - 20)) <= rr ? 0 : null,
+    (h, x, y) => { st.x = Math.min(30.2, Math.max(29.8, Math.round((30 + x / lastF.s - .2) * 1000) / 1000)); st.y = Math.min(20.2, Math.max(19.8, Math.round((20 + .2 - y / lastF.s) * 1000) / 1000));
+      el.querySelector('#sx').value = st.x; el.querySelector('#sy').value = st.y; upd(); });
+  el.querySelector('#sx').addEventListener('input', e => { st.x = +e.target.value; upd(); });
+  el.querySelector('#sy').addEventListener('input', e => { st.y = +e.target.value; upd(); });
+  if (p.mmc != null) el.querySelector('#ss').addEventListener('input', e => { st.size = +e.target.value; upd(); });
+  upd();
+}
+function posCheck(el, p) {
+  const bon = p.mmc != null;
+  el.innerHTML = `<div class="ck"><div class="step"><h3>Inspect four holes</h3>
+    <p>The CMM reports each hole's measured center${bon ? ' and size' : ''}. True position is X 30, Y 20. For each hole, work out the position error 2√(ΔX² + ΔY²)${bon ? ', the bonus, the tolerance allowed,' : ''} and whether it passes. Round to three decimals.</p>
+    <table class="stack"><thead><tr><th>Hole</th><th>Measured X, Y${bon ? ', size' : ''}</th><th>Position error Ø</th>${bon ? '<th>Bonus</th><th>Allowed Ø</th>' : ''}<th>Pass?</th></tr></thead><tbody>
+    ${p.meas.map(m => `<tr><td>${m.id}</td><td>${m.x.toFixed(2)}, ${m.y.toFixed(2)}${bon ? ', Ø' + m.size.toFixed(2) : ''}</td><td><input type="text" inputmode="decimal" id="pe-${m.id}"></td>${bon ? `<td><input type="text" inputmode="decimal" id="bo-${m.id}"></td><td><input type="text" inputmode="decimal" id="al-${m.id}"></td>` : ''}<td><select id="pf-${m.id}"><option value="">Choose</option><option>pass</option><option>fail</option></select></td></tr>`).join('')}
+    </tbody></table>${p.mmc == null ? '<p>Then: which of these holes would have passed an old ±0.1 square zone but fail the Ø0.2 circle? <select id="sq"><option value="">Choose</option>' + p.meas.map(m => `<option>${m.id}</option>`).join('') + '<option>none</option></select></p>' : ''}</div>
+    <div class="btns"><button class="btn pri" id="go">Check answers</button><span class="score" id="sc" aria-live="polite"></span></div></div>`;
+  el.querySelector('#go').addEventListener('click', () => {
+    let n = 0, ok = 0; const T = (g, i, h) => { n++; if (mark(i, g, h)) ok++; };
+    for (const m of p.meas) {
+      const dev = posDev(m), allow = posAllow(p, m.size);
+      const pe = el.querySelector('#pe-' + m.id); T(num(pe.value) !== null && Math.abs(num(pe.value) - dev) < 1.5e-3, pe, 'ΔX = X − 30, ΔY = Y − 20, then 2√(ΔX² + ΔY²).');
+      if (bon) { const b = el.querySelector('#bo-' + m.id), a = el.querySelector('#al-' + m.id);
+        T(num(b.value) !== null && Math.abs(num(b.value) - (m.size - p.mmc)) < 1e-3, b, 'Bonus is the actual size minus MMC ' + p.mmc.toFixed(1) + '.');
+        T(num(a.value) !== null && Math.abs(num(a.value) - allow) < 1e-3, a, 'Allowed is the frame value 0.1 plus the bonus.'); }
+      const s = el.querySelector('#pf-' + m.id); T(s.value === (r2(dev) <= r2(allow) ? 'pass' : 'fail'), s, 'Compare the position error with the allowed diameter.');
+    }
+    if (p.mmc == null) { const q = el.querySelector('#sq'); const want = p.meas.filter(m => Math.abs(m.x - 30) <= .1 + 1e-9 && Math.abs(m.y - 20) <= .1 + 1e-9 && posDev(m) > p.tol + 1e-9).map(m => m.id)[0] || 'none'; T(q.value === want, q, 'Inside the square means both |ΔX| and |ΔY| are at most 0.1.'); }
+    el.querySelector('#sc').textContent = `${ok} of ${n} correct.` + (ok === n ? ' Done. Nice work.' : '');
+    if (ok === n) { done[p.id] = 1; save(); nav(); }
+  });
+}
+
+/* ======================================================================
+   Level 3: virtual condition
+   ====================================================================== */
+function vcUI(el, p) {
+  const st = posState[p.id] || (posState[p.id] = {hs: p.hole.lo, ps: p.pin.hi, he: p.hole.tol, pe: p.pin.tol});
+  const hvc = p.hole.lo - p.hole.tol, pvc = p.pin.hi + p.pin.tol;
+  if (tab === 'check') {
+    el.innerHTML = `<div class="ck"><div class="step"><h3>Work out the virtual conditions</h3>
+      <p>Hole: Ø${p.hole.nom.toFixed(1)} +0.2/0 with ${fcfHTML(['⌖', 'Ø0.1', 'M', 'A'])}. Pin: Ø${p.pin.nom.toFixed(1)} 0/−0.1 with ${fcfHTML(['⌖', 'Ø0.1', 'M', 'A'])}.</p>
+      <table class="stack"><tbody>
+      <tr><td>Hole MMC <span class="sym">M</span> size</td><td><input type="text" inputmode="decimal" id="hm"></td></tr>
+      <tr><td>Hole virtual condition = MMC − position tolerance</td><td><input type="text" inputmode="decimal" id="hv"></td></tr>
+      <tr><td>Pin MMC <span class="sym">M</span> size</td><td><input type="text" inputmode="decimal" id="pm"></td></tr>
+      <tr><td>Pin virtual condition = MMC + position tolerance</td><td><input type="text" inputmode="decimal" id="pv"></td></tr>
+      <tr><td>Worst case clearance = hole VC − pin VC</td><td><input type="text" inputmode="decimal" id="cl"></td></tr>
+      <tr><td>Does every pair within tolerance assemble?</td><td><select id="as"><option value="">Choose</option><option>yes</option><option>no</option></select></td></tr></tbody></table></div>
+      <div class="btns"><button class="btn pri" id="go">Check answers</button><span class="score" id="sc" aria-live="polite"></span></div></div>`;
+    el.querySelector('#go').addEventListener('click', () => {
+      let n = 0, ok = 0; const T = (g, i, h) => { n++; if (mark(i, g, h)) ok++; }, E = (id, want, h) => { const i = el.querySelector('#' + id); T(num(i.value) !== null && Math.abs(num(i.value) - want) < 5e-4, i, h); };
+      E('hm', p.hole.lo, 'For a hole, MMC is the smallest size.'); E('hv', hvc, 'The hole at MMC, shrunk by its whole position zone.');
+      E('pm', p.pin.hi, 'For a pin, MMC is the largest size.'); E('pv', pvc, 'The pin at MMC, grown by its whole position zone.');
+      E('cl', hvc - pvc, 'Hole VC minus pin VC.'); const a = el.querySelector('#as'); T(a.value === (r2(hvc - pvc) >= 0 ? 'yes' : 'no'), a, 'Zero or more means it always assembles.');
+      el.querySelector('#sc').textContent = `${ok} of ${n} correct.` + (ok === n ? ' Done. Nice work.' : '');
+      if (ok === n) { done[p.id] = 1; save(); nav(); }
+    });
+    return;
+  }
+  el.innerHTML = `<div class="stage"><div><div class="fig" id="fg"></div><div class="legend"><span><i class="sw" style="background:var(--gray)"></i>hole</span><span><i class="sw" style="background:var(--blue)"></i>pin</span><span><i class="sw" style="background:var(--teal)"></i>virtual condition boundary</span></div></div>
+    <div class="ctl"><div class="res" id="rs"></div>
+      <div class="row"><div class="hd"><b>Hole size, Ø10.0 +0.2/0</b><span class="v" id="v1"></span></div><input type="range" id="s1" min="${p.hole.lo}" max="${p.hole.hi}" step="0.01" value="${st.hs}" aria-label="Hole size"></div>
+      <div class="row"><div class="hd"><b>Pin size, Ø9.8 0/−0.1</b><span class="v" id="v2"></span></div><input type="range" id="s2" min="${p.pin.lo}" max="${p.pin.hi}" step="0.01" value="${st.ps}" aria-label="Pin size"></div>
+      <div class="note">The hole at MMC, Ø10.0, can sit anywhere in its Ø0.1 zone, so the space that is always clear is Ø10.0 − 0.1 = Ø9.9. The pin at MMC, Ø9.8, can wander Ø0.1 too, so the space it can ever need is Ø9.8 + 0.1 = Ø9.9. Those two boundaries are the virtual conditions. When either part is made away from MMC, the bonus keeps the boundary the same.</div></div></div>`;
+  const upd = () => {
+    const F = frame(-6.2, 6.2, -6.2, 6.2, 420), s = F.s, c = F.X(0);
+    const hb = st.hs - p.hole.lo, pb = p.pin.hi - st.ps, hz = p.hole.tol + hb, pz = p.pin.tol + pb;
+    const hoff = hz / 2, poff = -pz / 2, mag = 12;
+    F.o.push(`<circle cx="${c}" cy="${c}" r="${(6 * s).toFixed(1)}" fill="${C.bf}" stroke="${C.gray}" stroke-width="1.5"/>`);
+    F.o.push(`<circle cx="${F.X(hoff * mag)}" cy="${c}" r="${((5 + (st.hs - 10) * mag / 2) * s).toFixed(1)}" fill="var(--card)" stroke="${C.gray}" stroke-width="1.8"/>`);
+    F.o.push(`<circle cx="${F.X(poff * mag)}" cy="${c}" r="${((4.9 + (st.ps - 9.8) * mag / 2 - .1 * mag / 2) * s).toFixed(1)}" fill="${C.yf}" stroke="${C.blue}" stroke-width="1.8" fill-opacity=".9"/>`);
+    F.o.push(`<circle cx="${c}" cy="${c}" r="${((4.95 + (hvc - 9.9) * mag / 2) * s).toFixed(1)}" fill="none" stroke="${C.teal}" stroke-width="2" stroke-dasharray="6 4"/>`);
+    F.text(0, -5.6, 'hole and pin pushed to opposite sides of their zones, sizes exaggerated 12×', C.gray, 11, 'middle', 400);
+    document.getElementById('fg').innerHTML = F.svg('Pin inside hole with the virtual condition boundary');
+    document.getElementById('rs').innerHTML = `<div><div class="k">Hole: bonus ${hb.toFixed(2)}, zone Ø${hz.toFixed(2)}</div><div class="n" style="color:var(--teal)">VC Ø${(st.hs - hz).toFixed(2)}</div></div>
+      <div><div class="k">Pin: bonus ${pb.toFixed(2)}, zone Ø${pz.toFixed(2)}</div><div class="n" style="color:var(--teal)">VC Ø${(st.ps + pz).toFixed(2)}</div></div>
+      <div style="border-color:var(--navy)"><div class="k">Worst case clearance</div><div class="n" style="color:var(--navy)">${sg(hvc - pvc)}</div><div class="k">line to line, always assembles</div></div>`;
+    document.getElementById('v1').textContent = st.hs.toFixed(2); document.getElementById('v2').textContent = st.ps.toFixed(2);
+  };
+  el.querySelector('#s1').addEventListener('input', e => { st.hs = +e.target.value; upd(); });
+  el.querySelector('#s2').addEventListener('input', e => { st.ps = +e.target.value; upd(); });
+  upd();
+}
+
+/* ======================================================================
+   Level 3: flatness and perpendicularity
+   ====================================================================== */
+function formUI(el, p) {
+  const st = posState[p.id] || (posState[p.id] = {pts: p.pts.slice()});
+  const span = a => Math.max(...a) - Math.min(...a);
+  if (tab === 'check') {
+    const flat = p.mode === 'flat';
+    el.innerHTML = `<div class="ck"><div class="step"><h3>Inspect the measured ${flat ? 'surface' : 'wall'}</h3>
+      <p>Measured ${flat ? 'heights of the top surface' : 'wall offsets from a true perpendicular to datum A'}: <b>${p.pts.map(x => x.toFixed(2)).join(', ')}</b>.</p>
+      <table class="stack"><tbody><tr><td>Smallest zone that holds every point (highest − lowest)</td><td><input type="text" inputmode="decimal" id="z"></td></tr>
+      <tr><td>Within ${fcfHTML(p.fcf)}?</td><td><select id="pf"><option value="">Choose</option><option>pass</option><option>fail</option></select></td></tr>
+      ${flat ? '<tr><td>Within the size tolerance 10 ±0.1?</td><td><select id="sz"><option value="">Choose</option><option>yes</option><option>no</option></select></td></tr><tr><td>Does flatness need a datum?</td><td><select id="dn"><option value="">Choose</option><option>yes</option><option>no</option></select></td></tr>' :
+        '<tr><td>Which datum orients the zone?</td><td><select id="dn"><option value="">Choose</option><option>A</option><option>none</option></select></td></tr>'}</tbody></table></div>
+      <div class="btns"><button class="btn pri" id="go">Check answers</button><span class="score" id="sc" aria-live="polite"></span></div></div>`;
+    el.querySelector('#go').addEventListener('click', () => {
+      let n = 0, ok = 0; const T = (g, i, h) => { n++; if (mark(i, g, h)) ok++; };
+      const z = el.querySelector('#z'), w = span(p.pts); T(num(z.value) !== null && Math.abs(num(z.value) - w) < 5e-4, z, 'Highest reading minus lowest reading.');
+      const pf = el.querySelector('#pf'); T(pf.value === (r2(w) <= p.tol ? 'pass' : 'fail'), pf, 'Compare the zone you need with ' + p.tol + '.');
+      if (flat) { const sz = el.querySelector('#sz'); T(sz.value === (Math.min(...p.pts) >= p.nom - p.stol && Math.max(...p.pts) <= p.nom + p.stol ? 'yes' : 'no'), sz, 'Every reading between 9.9 and 10.1?'); const dn = el.querySelector('#dn'); T(dn.value === 'no', dn, 'The frame has no datum letter. Form controls compare a feature with itself.'); }
+      else { const dn = el.querySelector('#dn'); T(dn.value === 'A', dn, 'Read the last box of the feature control frame.'); }
+      el.querySelector('#sc').textContent = `${ok} of ${n} correct.` + (ok === n ? ' Done. Nice work.' : '');
+      if (ok === n) { done[p.id] = 1; save(); nav(); }
+    });
+    return;
+  }
+  const flat = p.mode === 'flat', K = 400; let lastF = null;
+  el.innerHTML = `<div class="stage"><div><div class="fig" id="fg" style="touch-action:none"></div>
+      <div class="legend"><span><i class="sw" style="background:var(--teal)"></i>${flat ? 'flatness zone, floats with the surface' : 'perpendicularity zone, locked at 90° to datum A'}</span><span><i class="sw" style="background:var(--org)"></i>measured points (drag)</span></div></div>
+    <div class="ctl"><div class="res" id="rs"></div>
+      <div class="note">${flat ? 'Flatness compares the surface only with itself. The two zone planes slide up and down to wherever the surface is, so only the spread of the readings matters, not where they sit inside 10 ±0.1.' : 'Perpendicularity orients the zone to datum A. The two planes must stand at exactly 90° to A, so the zone cannot tilt to follow a leaning wall. The spread of the offsets is the zone the wall needs.'}</div>
+      <div class="btns"><button class="btn" id="rst">Reset points</button></div></div></div>`;
+  const upd = () => {
+    const a = st.pts, lo = Math.min(...a), hi = Math.max(...a), need = hi - lo, good = r2(need) <= p.tol;
+    let F;
+    if (flat) {
+      F = frame(-6, 80, 9.84, 10.16, 640, 360); const X = i => 4 + i * 10;
+      F.rect(-2, p.nom - p.stol, 78, p.nom + p.stol, 'var(--line)', .35); F.text(76, p.nom + p.stol - .012, 'size limits 10 ±0.1', C.gray, 12, 'end', 400);
+      F.rect(-2, lo, 78, lo + p.tol, C.teal, .18); F.line(-2, lo, 78, lo, C.teal, 1.5); F.line(-2, lo + p.tol, 78, lo + p.tol, C.teal, 1.5);
+      F.text(-4, lo + p.tol / 2 - .006, '0.05', C.teal, 12, 'end');
+      F.poly(a.map((y, i) => [X(i), y]).concat([[X(a.length - 1), 9.86], [X(0), 9.86]]), C.bf, C.gray, 1.2);
+      a.forEach((y, i) => F.o.push(`<circle data-i="${i}" cx="${F.X(X(i))}" cy="${F.Y(y)}" r="9" fill="${C.org}" stroke="#fff" stroke-width="2" style="cursor:ns-resize"/>`));
+      F.yv = y => 10.16 - y / F.sy;
+    } else {
+      F = frame(-.12, .12, -6, 50, 420, 440);
+      F.rect(-.12, -6, .12, -1, C.bf, 1); F.face(-.12, -1, .12, -1); F.datum(-.09, -1, 0, -1, -.09, -5, 'A');
+      F.rect(lo, 0, lo + p.tol, 44, C.teal, .18); F.line(lo, 0, lo, 44, C.teal, 1.5); F.line(lo + p.tol, 0, lo + p.tol, 44, C.teal, 1.5);
+      F.poly(a.map((x, i) => [x, p.hts[i]]).concat([[-.11, 40], [-.11, 0]]), C.bf, C.gray, 1.2);
+      a.forEach((x, i) => F.o.push(`<circle data-i="${i}" cx="${F.X(x)}" cy="${F.Y(p.hts[i])}" r="9" fill="${C.org}" stroke="#fff" stroke-width="2" style="cursor:ew-resize"/>`));
+      F.text(lo + p.tol / 2, 45.5, '0.05 zone', C.teal, 12);
+      F.xv = x => -.12 + x / F.s;
+    }
+    const fg = document.getElementById('fg'); fg.innerHTML = F.svg(flat ? 'Surface profile with the flatness zone' : 'Wall profile with the perpendicularity zone');
+    document.getElementById('rs').innerHTML = `<div style="border-color:${good ? 'var(--grn)' : 'var(--red)'}"><div class="k">Zone the ${flat ? 'surface' : 'wall'} needs</div><div class="n" style="color:${good ? 'var(--grn)' : 'var(--red)'}">${need.toFixed(3)}</div><div class="k">${good ? 'within' : 'outside'} ${p.tol}</div></div>`;
+    lastF = F;
+  };
+  const px = i => flat ? [lastF.X(4 + i * 10), lastF.Y(st.pts[i])] : [lastF.X(st.pts[i]), lastF.Y(p.hts[i])];
+  dragOn(el.querySelector('#fg'), () => lastF, (x, y, rr) => { let best = null, bd = rr; st.pts.forEach((_, i) => { const [a, b] = px(i), d = Math.hypot(x - a, y - b); if (d <= bd) { bd = d; best = i; } }); return best; },
+    (i, x, y) => { if (flat) st.pts[i] = Math.min(10.15, Math.max(9.85, Math.round(lastF.yv(y) * 200) / 200)); else st.pts[i] = Math.min(.11, Math.max(-.1, Math.round(lastF.xv(x) * 200) / 200)); upd(); });
+  el.querySelector('#rst').addEventListener('click', () => { st.pts = p.pts.slice(); upd(); });
+  upd();
+}
+
+/* ---------------- start ---------------- */
+const h0 = location.hash.slice(1); if (LIB.some(p => p.id === h0)) cur = h0;
+nav(); render();
+}
+</script>
+</body>
+</html>
