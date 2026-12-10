@@ -8,8 +8,9 @@ Open `index.html` in a browser. It is one self-contained page with no build step
 
 | Level | Parts |
 |---|---|
+| 0. Foundations | Size, limits and tolerance; clearance is not tolerance (fits); MMC and LMC; Rule #1, perfect form at MMC; datums and the stack-up loop |
 | 1. Single parts | Step block, slot to top face, baseline hole spacing, chained hole to edge, tube wall |
-| 2. Two parts stacking | Yoke on V-block (walkthrough, 9 dimensions, 4 fits), shaft in a hole, block in a U-channel, three plates in a housing, lid lip in a box |
+| 2. Two parts stacking | Yoke on V-block: a thousand builds (nominal, random pairs, Monte Carlo histograms), Yoke on V-block (walkthrough, 9 dimensions, 4 fits), shaft in a hole, block in a U-channel, three plates in a housing, lid lip in a box |
 | 3. GD&T feature control frames | Position RFS, position at MMC with bonus, virtual condition (pin in hole), flatness, perpendicularity |
 
 ## Each part has two tabs
@@ -18,6 +19,8 @@ Open `index.html` in a browser. It is one self-contained page with no build step
 - **Check yourself.** Pick each dimension's implied datum, say whether a larger value grows or shrinks the clearance, enter its worst case value, then the minimum and maximum clearance, whether every pair assembles, and the corrected nominal where one is asked. Wrong answers get a one-line hint.
 
 Completion ticks are kept in the browser's local storage only. Nothing is reported or recorded.
+
+Level 0 cards and the yoke intro have an `ui(el, p)` function for Explore and a `quiz` array for Check yourself.
 
 ## Adding a part
 
