@@ -1,5 +1,7 @@
 # ME1670 Stack-Up Lab
 
+Live at [me1670.martinjacobson.com/stackup-lab](https://me1670.martinjacobson.com/stackup-lab/), served from a copy in `me2110/me1670-tutorials`. After a change here, clone or pull this repo beside the Pages checkout and run `publish_site.py --index-only` from `me2110/ME1670` (`src/clickthrough/`), which copies `index.html` in. This repo's own Pages address forwards there.
+
 An interactive companion to the ME1670 A1 follow-up page, *Yoke and V-Block Stack-Up*. Students explore each part with sliders, then check themselves step by step.
 
 Open `index.html` in a browser. It is one self-contained page with no build step. It loads Roboto from Google Fonts and nothing else.
