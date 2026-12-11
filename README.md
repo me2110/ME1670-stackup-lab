@@ -1,5 +1,7 @@
 # ME1670 Stack-Up Lab
 
+> **Moved.** The ME1670 Stack-Up Lab now lives in [me2110/me1670-tutorials](https://github.com/me2110/me1670-tutorials) at `stackup-lab/`, served at [me1670.martinjacobson.com/stackup-lab](https://me1670.martinjacobson.com/stackup-lab/). Edit it there. This repo is archived for its history, and its Pages site (branch `gh-pages`) forwards to the new address.
+
 An interactive companion to the ME1670 A1 follow-up page, *Yoke and V-Block Stack-Up*. Students explore each part with sliders, then check themselves step by step.
 
 Open `index.html` in a browser. It is one self-contained page with no build step. It loads Roboto from Google Fonts and nothing else.
